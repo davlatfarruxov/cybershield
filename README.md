@@ -1,11 +1,12 @@
-# 🛡️ CyberShield — Mobile Cyber Threat Protection (MVP V1.0)
+# 🛡️ CyberShield — Mobile Cyber Threat Protection (V1.9)
 
 CyberShield helps ordinary users identify and avoid cyber threats — phishing links,
 malicious apps, scam websites, and suspicious files — through a clean, professional
 mobile experience inspired by Microsoft Defender, Norton Mobile Security, and Malwarebytes.
 
-> **Status:** MVP V1.0 — investor / competition ready foundation.
-> Single Flutter codebase (Android + iOS) backed by a Node.js + Express + MongoDB API.
+> **Status:** V1.9 — investor / competition ready. Validated end-to-end on Flutter 3.44.3:
+> `flutter analyze` clean, all unit + widget tests pass, web build and Android APK build succeed.
+> Single Flutter codebase (Android + iOS + Web) backed by a Node.js + Express + MongoDB API.
 
 ---
 

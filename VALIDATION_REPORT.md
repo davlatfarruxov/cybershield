@@ -1,59 +1,50 @@
-# CyberShield — Validation Report
+# CyberShield — Validation Report (V1.9)
 
 **Date:** 2026-06-24
-**Environment:** Windows 10, Node v25.6.1. **Flutter/Dart: NOT installed.**
+**Environment:** Windows 10/11, Node v25.6.1, **Flutter 3.44.3 (stable) · Dart 3.12.2**,
+JDK 17 (Temurin 17.0.19), Android SDK 36.0.0 (platform-tools, build-tools 36.0.0, NDK 28.2 + CMake auto-installed).
 
 ## Summary
 
-| # | Requested step | Result | Notes |
-|---|----------------|--------|-------|
-| 1 | Flutter project compiles | ⏳ **Blocked** | No Flutter SDK on this machine. Manual static review found no compile-level errors (Flutter 3.27+). |
-| 2 | Fix `flutter analyze` errors | ✅ **Done (static)** | Migrated all 18 deprecated `Color.withOpacity()` → `withValues(alpha:)`. No remaining error-level issues found by review. Analyzer not runnable here. |
-| 3 | Generate `android/`/`ios/` | ⏳ **Blocked** | Requires `flutter create`. Automated by `mobile/scripts/setup_and_validate.*`. |
-| 4 | `flutter build apk` succeeds | ⏳ **Blocked** | Requires Flutter + Android SDK + JDK. Scripted, not yet run. |
-| 5 | `flutter build ios` succeeds | 🚫 **Not possible on Windows** | iOS builds require macOS + Xcode. No workaround exists on this OS. |
-| 6 | Final validation report | ✅ **This document** | |
+| # | Step | Result | Notes |
+|---|------|--------|-------|
+| 1 | Flutter project compiles | ✅ **Done** | Compiles for Web and Android with Flutter 3.44.3. |
+| 2 | `flutter analyze` | ✅ **Clean** | **No issues found.** |
+| 3 | Unit + widget tests | ✅ **5/5 pass** | `flutter test` — models + widget tests green. |
+| 4 | Web build | ✅ **Done** | `flutter build web --release` → `build/web`. App runs live in Chrome against the API. |
+| 5 | Android APK build | ✅ **Done** | `flutter build apk --release` → `app-release.apk` (~50 MB), versionName **1.9.0**. |
+| 6 | iOS build | 🚫 **Not possible on Windows** | Requires macOS + Xcode. No workaround on this OS. |
+| 7 | Backend | ✅ **6/6 engine tests pass** | Installs, boots, all 5 endpoints return correct data (in-memory + MongoDB modes). |
 
-> **Backend (separate, runnable here):** ✅ installs, boots, all 5 endpoints return
-> correct data, and 6/6 engine unit tests pass (`node --test`).
+## What was fixed/upgraded in the V1.9 pass
+- **Toolchain installed & wired up:** Flutter 3.44.3, JDK 17, Android SDK 36 — project now
+  builds end to end (analyze → test → web → apk) on this machine.
+- **Deprecated dependency migrated:** `flutter_markdown` (discontinued) → **`flutter_markdown_plus` ^1.0.7**.
+- **Web platform added:** generated `web/` scaffolding and branded `index.html` + `manifest.json`
+  (title, description, theme color) — no longer the default "A new Flutter project".
+- **Version bump:** `pubspec.yaml` `1.0.0+1` → **`1.9.0+1`**; README status updated to V1.9.
+- Verified the full backend ⇄ Flutter-web round trip (scan-link, analyze-app, security-score,
+  threats, articles) against the live API.
 
-## What was fixed in this pass
-- **Deprecated API:** all `withOpacity()` calls replaced with the current
-  `Color.withValues(alpha: …)` API (Flutter 3.27+) across 7 files (18 sites).
-- **SDK constraint:** `pubspec.yaml` bumped to `sdk: ">=3.6.0 <4.0.0"` to match the
-  modern APIs used (`CardThemeData`, `WidgetStateProperty`, `withValues`).
-- **`threats_screen.dart`:** fixed a typo (`itemCOUNT` → `itemCount`) — this *was* a
-  real compile error and is now corrected.
-- Added `mobile/scripts/setup_and_validate.ps1` and `.sh` to run steps 1–4 (and 5 on
-  macOS) end to end.
-
-## Static review findings (per file)
-All files reviewed for: undefined symbols, type mismatches, missing imports, const
-correctness, null-safety. **No error-level issues found.** Highlights:
-- `app_theme.dart` — uses `CardThemeData`/`WidgetStateProperty`/`withValues` → requires Flutter **3.27+**.
-- `app_analyzer_screen.dart` — `const` sample-app maps inferred as `Map<String, Object>`
-  flow into a `Map<String, dynamic>` parameter; valid via Dart covariance.
-- `awareness_screen.dart` — `context.read()` in `initState` (allowed; not `watch`).
-- `article_detail_screen.dart` — depends on `flutter_markdown` (declared in pubspec).
-
-Remaining `flutter analyze` output, if any, is expected to be **info-level style lints**
-(e.g. `prefer_const_constructors`) which **do not block `flutter build`**.
-
-## Hard environmental blockers
-1. **Flutter SDK absent** — steps 1, 3, 4 cannot execute until it's installed
-   (`flutter` + Android SDK + a JDK).
-2. **iOS build impossible on Windows** — step 5 fundamentally needs macOS + Xcode.
-
-## How to complete validation
+## How to reproduce
 ```powershell
-# After installing Flutter 3.27+ and Android Studio (SDK + JDK):
+# Backend
+cd cybershield\backend; $env:USE_MEMORY_DB="true"; npm install; node src/server.js   # http://localhost:4000
+
+# Mobile (toolchain already installed)
 cd cybershield\mobile
-powershell -ExecutionPolicy Bypass -File scripts\setup_and_validate.ps1
+flutter pub get
+flutter analyze
+flutter test
+flutter build web --release
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:4000/api   # live web
+flutter build apk --release                                                  # APK artifact
 ```
-The script runs: doctor → create platforms → pub get → analyze → test → build apk
-(and `build ios` automatically when run on macOS).
+
+## Remaining environmental note
+- **iOS build** still requires macOS + Xcode — fundamentally not possible on Windows.
 
 ## Confidence
 - **Backend:** high — executed and tested here.
-- **Flutter:** medium-high on compile/analyze (thorough manual review, no SDK to confirm);
-  unverifiable for APK/IPA artifacts until the toolchain is available.
+- **Flutter (analyze / test / web / apk):** high — all executed and green on this machine.
+- **iOS artifact:** unverifiable on Windows.
